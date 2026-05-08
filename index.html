@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AGRI 59 — BEHIND EVERY LIFE, THERE IS A SYSTEM</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.33/dist/lenis.min.js"></script>
+    <script src="https://unpkg.com/split-type"></script>
+
+    <style>
+        :root {
+            --bg: #030303;
+            --text: #ffffff;
+            --secondary: #636366;
+            --accent: #d6c9b0; /* لون قماش التيشيرت Sand */
+            --font: 'Inter', sans-serif;
+            --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+            --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            overflow-x: hidden;
+            width: 100%;
+        }
+
+        /* HUD - Enhanced */
+        .hud-element {
+            position: fixed; font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+            color: var(--secondary); z-index: 100; pointer-events: none; opacity: 0;
+        }
+        .hud-top-left { top: 30px; left: 30px; border-left: 1px solid var(--accent); padding-left: 10px; }
+        .hud-top-right { top: 30px; right: 30px; text-align: right; border-right: 1px solid var(--accent); padding-right: 10px; }
+        .hud-bottom-right { bottom: 30px; right: 30px; }
+        
+        /* Scroll Progress Line */
+        .scroll-progress {
+            position: fixed; top: 0; left: 0; width: 0%; height: 2px;
+            background: var(--accent); z-index: 10002;
+        }
+
+        .noise {
+            position: fixed; inset: 0;
+            background: url('https://grainy-gradients.vercel.app/noise.svg');
+            opacity: 0.04; pointer-events: none; z-index: 9999;
+        }
+
+        #custom-cursor {
+            position: fixed; width: 12px; height: 12px; border: 1px solid var(--accent);
+            border-radius: 50%; pointer-events: none; z-index: 10000;
+            mix-blend-mode: difference; display: none;
+        }
+        @media (min-width: 1024px) { #custom-cursor { display: block; } }
+
+        /* Entrance Overlay - Developed */
+        #intro-overlay {
+            position: fixed; inset: 0; background: #000; z-index: 10001;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+        .boot-logs {
+            font-size: 9px; color: var(--accent); margin-top: 20px; font-family: monospace;
+            height: 20px; overflow: hidden; opacity: 0.7;
+        }
+
+        .loader-bar-container {
+            width: 200px; height: 1px; background: rgba(255,255,255,0.1); margin-top: 10px; position: relative;
+        }
+        .loader-bar-fill {
+            position: absolute; height: 100%; width: 0%; background: var(--accent);
+        }
+
+        .intro-btn {
+            background: none; border: 1px solid rgba(214, 201, 176, 0.3);
+            color: var(--accent); padding: 18px 50px; font-size: 11px; letter-spacing: 6px;
+            text-transform: uppercase; transition: 0.8s var(--ease-out); 
+            opacity: 0; transform: translateY(20px); margin-top: 30px;
+        }
+        .intro-btn:hover { background: var(--accent); color: #000; }
+
+        /* Main Content */
+        #viewport { transition: transform 1s var(--ease-in-out); }
+
+        section { min-height: 100vh; width: 100%; position: relative; padding: 0 5vw; display: flex; align-items: center; }
+
+        .hero { justify-content: center; text-align: center; overflow: hidden; }
+        .hero-title { 
+            font-size: clamp(3.5rem, 18vw, 15rem); font-weight: 900; letter-spacing: -0.06em;
+            line-height: 0.85; z-index: 5; color: var(--accent);
+        }
+
+        .bg-text {
+            position: absolute; font-size: 20vw; font-weight: 900; color: rgba(214, 201, 176, 0.03);
+            pointer-events: none; z-index: 0; white-space: nowrap; text-transform: uppercase;
+        }
+
+        /* Gallery - Enhanced */
+        .gallery-container { padding: 20vh 0; }
+        .gallery-grid { display: flex; flex-direction: column; gap: 30vh; width: 100%; }
+
+        .img-wrapper { 
+            position: relative; width: 60%; cursor: zoom-in;
+            will-change: transform; transition: filter 0.5s ease;
+        }
+        .img-wrapper:nth-child(even) { align-self: flex-end; width: 50%; }
+        .img-wrapper:nth-child(3n) { width: 80%; align-self: center; }
+
+        .img-inner { overflow: hidden; position: relative; width: 100%; border: 1px solid rgba(255,255,255,0.05); }
+        .img-inner img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
+
+        .img-meta {
+            position: absolute; bottom: -40px; left: 0; font-size: 9px; 
+            letter-spacing: 2px; color: var(--accent); display: flex; gap: 20px; opacity: 0.6;
+        }
+
+        /* Detail Modal */
+        #detail-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 20000;
+            display: none; opacity: 0; padding: 5vh 5vw; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .modal-close {
+            position: absolute; top: 30px; right: 30px; color: var(--accent); font-size: 10px;
+            letter-spacing: 3px; cursor: pointer; border: 1px solid rgba(214, 201, 176, 0.2);
+            padding: 10px 20px;
+        }
+        .modal-content { width: 100%; height: 70%; display: flex; align-items: center; justify-content: center; }
+        .modal-content img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .modal-info { text-align: center; margin-top: 30px; max-width: 600px; }
+        .modal-info h3 { font-size: 1.5rem; font-weight: 300; letter-spacing: 4px; margin-bottom: 15px; color: var(--accent); text-transform: uppercase; }
+        .modal-info p { font-size: 0.85rem; color: var(--secondary); line-height: 1.8; letter-spacing: 1px; }
+
+        /* Footer */
+        .footer { height: 100vh; flex-direction: column; justify-content: center; text-align: center; }
+        .credit-box { margin-top: 10vh; border-top: 1px solid rgba(214, 201, 176, 0.1); padding-top: 40px; }
+        .designer-name { font-weight: 400; color: var(--accent); text-transform: uppercase; letter-spacing: 8px; font-size: 14px; margin-top: 15px; }
+
+        .audio-viz {
+            position: fixed; bottom: 30px; left: 30px; z-index: 1000;
+            display: flex; align-items: center; gap: 10px; mix-blend-mode: difference; cursor: pointer;
+        }
+        .bar { width: 1px; height: 12px; background: var(--accent); transform-origin: bottom; }
+
+        @media (max-width: 768px) {
+            .img-wrapper, .img-wrapper:nth-child(even), .img-wrapper:nth-child(3n) { width: 100%; }
+            .hero-title { font-size: 5rem; }
+            .bg-text { font-size: 30vw; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="custom-cursor"></div>
+    <div class="noise"></div>
+    <div class="scroll-progress"></div>
+
+    <div class="hud-element hud-top-left">AL-AZHAR UNIVERSITY<br>FACULTY OF AGRICULTURE</div>
+    <div class="hud-element hud-top-right">LAT: 30.0444° N<br>LNG: 31.2357° E</div>
+    <div class="hud-element hud-bottom-right">POULTRY DEPT // CLASS 2026</div>
+
+    <div id="intro-overlay">
+        <p style="font-size: 10px; letter-spacing: 8px; font-weight: 200; color: var(--accent);">INITIALIZING AGRI_SYSTEM</p>
+        <div class="loader-bar-container">
+            <div class="loader-bar-fill"></div>
+        </div>
+        <div class="boot-logs" id="boot-logs"></div>
+        <button class="intro-btn" id="start-btn">INITIALIZE EXPERIENCE</button>
+    </div>
+
+    <div class="audio-viz" id="audio-toggle">
+        <div class="bar" id="bar1"></div><div class="bar" id="bar2"></div><div class="bar" id="bar3"></div>
+        <span style="font-size: 8px; letter-spacing: 2px; margin-left: 5px; color: var(--accent);">SYSTEM_AUDIO</span>
+    </div>
+    <audio id="bg-audio" loop src="track.mp3"></audio>
+
+    <div id="detail-modal">
+        <div class="modal-close" id="close-modal">ESC // CLOSE</div>
+        <div class="modal-content">
+            <img id="modal-img" src="" alt="Detail">
+        </div>
+        <div class="modal-info">
+            <h3 id="modal-title">GARMENT_SPEC</h3>
+            <p id="modal-desc">Technical breakdown of the AGRI 59 apparel system.</p>
+        </div>
+    </div>
+
+    <main id="viewport">
+        <section class="hero">
+            <div class="bg-text" id="hero-bg-text">POULTRY_SYSTEM</div>
+            <h1 class="hero-title">AGRI<br>59</h1>
+            <p style="position: absolute; bottom: 10vh; font-size: 10px; letter-spacing: 12px; color: var(--accent); font-weight: 200;">[ BEHIND EVERY LIFE, THERE IS A SYSTEM ]</p>
+        </section>
+
+        <section class="gallery-container">
+            <div class="gallery-grid">
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_01: FULL SILHOUETTE" 
+                     data-desc="Oversized fit engineered for the Class of 2026. 100% Premium Cotton, 260 GSM heavyweight construction with a matte carbon finish.">
+                    <div class="img-inner"><img src="1.png" alt="1"></div>
+                    <div class="img-meta"><span>TYPE: OVERSIZED</span><span>SPEC: 260_GSM</span></div>
+                </div>
+
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_02: EMBROIDERY DETAIL" 
+                     data-desc="High-definition premium embroidery of the Poultry Department icon. Precision-stitched for structural longevity and visual depth.">
+                    <div class="img-inner"><img src="2.png" alt="2"></div>
+                    <div class="img-meta"><span>CORE: EMBROIDERY</span><span>TECH: HD_STITCH</span></div>
+                </div>
+
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_03: SYSTEM MANIFESTO" 
+                     data-desc="'Behind every life, there is a system.' Soft-touch screen print reflecting the biological and architectural synergy of the department.">
+                    <div class="img-inner"><img src="3.png" alt="3"></div>
+                    <div class="img-meta"><span>LOG: MANIFESTO</span><span>INK: SOFT_TOUCH</span></div>
+                </div>
+
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_04: INNER IDENTITY" 
+                     data-desc="Neck print detailing the 'Designed to Grow' philosophy. Every element serves a biological and aesthetic purpose.">
+                    <div class="img-inner"><img src="4.jpg" alt="4"></div>
+                    <div class="img-meta"><span>TAG: NECK_INNER</span><span>ID: AGRI_59</span></div>
+                </div>
+
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_05: TEXTILE ANATOMY" 
+                     data-desc="300GSM (Technical Weight) organic cotton. Breathable yet structural, designed to withstand the evolution of the wearer.">
+                    <div class="img-inner"><img src="5.png" alt="5"></div>
+                    <div class="img-meta"><span>FABRIC: PREMIUM</span><span>ORIGIN: EGYPT</span></div>
+                </div>
+
+                <div class="img-wrapper scroll-reveal" 
+                     data-title="ARCHIVE_06: FINAL LOG" 
+                     data-desc="The culmination of the Poultry Department 2026 legacy. A system that lives beyond the fabric.">
+                    <div class="img-inner"><img src="6.jpg" alt="6"></div>
+                    <div class="img-meta"><span>LOG: LEGACY</span><span>VER: 2026_FINAL</span></div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <div class="bg-text">CLASS_2026</div>
+            <h2 style="font-size: clamp(2rem, 8vw, 5rem); font-weight: 900; letter-spacing: -2px; color: var(--accent);">AGRI 59 SYSTEM.</h2>
+            
+            <div class="credit-box">
+                <p style="font-size: 9px; letter-spacing: 4px; color: var(--secondary);">Designed BY</p>
+                <div class="designer-name">Eng. Mahmoud Elhagar</div>
+                <p style="font-size: 8px; margin-top: 25px; opacity: 0.3; letter-spacing: 2px;">POULTRY DEPARTMENT // AL-AZHAR UNIVERSITY</p>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // 1. Smooth Scroll
+        const lenis = new Lenis({ duration: 1.8, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        // 2. Custom Cursor
+        const cursor = document.getElementById('custom-cursor');
+        document.addEventListener('mousemove', (e) => {
+            gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.4, ease: "power2.out" });
+        });
+
+        // 3. Entrance & Boot Logs
+        const startBtn = document.getElementById('start-btn');
+        const audio = document.getElementById('bg-audio');
+        const loaderFill = document.querySelector('.loader-bar-fill');
+        const bootLogs = document.getElementById('boot-logs');
+        
+        const logData = [
+            "CONNECTING TO AL-AZHAR_SERVER...",
+            "RETRIEVING POULTRY_DEPT_DATA...",
+            "ENCRYPTION: CLASS_2026_ACTIVE",
+            "LOADING_FABRIC_METRICS...",
+            "SYSTEM_READY."
+        ];
+
+        let logCount = 0;
+        const logInterval = setInterval(() => {
+            if(logCount < logData.length) {
+                bootLogs.innerText = logData[logCount];
+                logCount++;
+            } else { clearInterval(logInterval); }
+        }, 600);
+
+        gsap.to(loaderFill, { 
+            width: "100%", duration: 3, ease: "none", 
+            onComplete: () => { gsap.to(startBtn, { opacity: 1, y: 0, duration: 1 }); }
+        });
+
+        startBtn.addEventListener('click', () => {
+            audio.play().catch(e => console.log("Audio play deferred"));
+            gsap.to(".bar", { scaleY: 1.5, stagger: 0.1, repeat: -1, yoyo: true, duration: 0.4 });
+            
+            const tl = gsap.timeline();
+            tl.to("#intro-overlay", { opacity: 0, duration: 1.5, ease: "power4.inOut" })
+              .set("#intro-overlay", { display: "none" })
+              .to(".hud-element", { opacity: 1, stagger: 0.2, duration: 1.5 })
+              .from(".hero-title", { scale: 1.2, opacity: 0, duration: 2, ease: "power4.out" }, "-=1");
+        });
+
+        // 4. Modal Logic
+        const modal = document.getElementById('detail-modal');
+        const modalImg = document.getElementById('modal-img');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const viewport = document.getElementById('viewport');
+
+        document.querySelectorAll('.img-wrapper').forEach(item => {
+            item.addEventListener('click', () => {
+                modalImg.src = item.querySelector('img').src;
+                modalTitle.innerText = item.getAttribute('data-title');
+                modalDesc.innerText = item.getAttribute('data-desc');
+                modal.style.display = 'flex';
+                gsap.to(modal, { opacity: 1, duration: 0.5 });
+                gsap.to(viewport, { scale: 0.95, filter: "blur(15px)", duration: 0.8, ease: "power4.inOut" });
+                lenis.stop();
+            });
+        });
+
+        document.getElementById('close-modal').addEventListener('click', () => {
+            gsap.to(modal, { opacity: 0, duration: 0.5, onComplete: () => modal.style.display = 'none' });
+            gsap.to(viewport, { scale: 1, filter: "blur(0px)", duration: 0.8, ease: "power4.inOut" });
+            lenis.start();
+        });
+
+        // 5. Scroll Animations
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Progress Bar
+        gsap.to(".scroll-progress", {
+            width: "100%",
+            scrollTrigger: { scrub: 0.3 }
+        });
+
+        // Parallax Text
+        gsap.to("#hero-bg-text", {
+            scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true },
+            xPercent: -30
+        });
+
+        // Image reveal
+        document.querySelectorAll('.scroll-reveal').forEach(el => {
+            gsap.from(el, {
+                scrollTrigger: { trigger: el, start: "top 90%", end: "top 50%", scrub: 1 },
+                y: 100, opacity: 0
+            });
+            const img = el.querySelector('img');
+            gsap.to(img, {
+                scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
+                yPercent: 20, scale: 1.3
+            });
+        });
+
+        // Audio Toggle
+        document.getElementById('audio-toggle').addEventListener('click', () => {
+            if (audio.paused) { audio.play(); gsap.to(".bar", { opacity: 1 }); } 
+            else { audio.pause(); gsap.to(".bar", { opacity: 0.2 }); }
+        });
+
+    </script>
+</body>
+</html>
+
